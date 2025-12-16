@@ -1,3 +1,4 @@
+_SYSTEM_READY = False
 # src/services/recommend.py (SIMPLIFIED VERSION)
 from __future__ import annotations
 
@@ -37,51 +38,44 @@ class RecResult:
     recs_df: pd.DataFrame
 
 
-def init_system(use_enriched_movies: bool = False) -> None:
-    """
-    Initialize: Content-Based + ItemKNN only
-    
-    Strategy:
-    - Load enriched data (for poster_path in UI)
-    - But ONLY use genres/tags for TF-IDF features (high precision)
-    """
+def init_system() -> None:
+    global _SYSTEM_READY
     global _MOVIES_DF, _LINKS_DF, _X, _CB, _KNN
 
-    print("="*60)
-    print("INITIALIZING RECOMMENDATION SYSTEM")
-    print("="*60)
-    
-    # Load enriched data FOR UI (has posters)
-    # But DON'T use enriched fields for features
+    if _SYSTEM_READY:
+        return  # ✅ QUAN TRỌNG: đã init thì thôi
+
+    print("=" * 60)
+    print("🔄 INITIALIZING RECOMMENDATION SYSTEM (LAZY)")
+    print("=" * 60)
+
+    # 1️⃣ Load movies + features (chỉ 1 lần)
     _MOVIES_DF, _X, _, _ = build_movie_features(
-        use_enriched_movies=True,   # ← Load enriched (has poster_path)
-        use_enriched_features=False # ← Don't use overview/cast for TF-IDF
+        use_enriched_movies=True,
+        use_enriched_features=False
     )
-    
-    # DEBUG: Check what we loaded
-    print(f"→ Loaded {len(_MOVIES_DF)} movies")
-    print(f"→ Has poster_path? {'poster_path' in _MOVIES_DF.columns}")
-    if 'poster_path' in _MOVIES_DF.columns:
-        n_posters = _MOVIES_DF['poster_path'].notna().sum()
-        print(f"→ Movies with posters: {n_posters}/{len(_MOVIES_DF)}")
-    print(f"→ Using genres + tags for features (NOT overview/cast)")
-    print("="*60)
-    
+
     _LINKS_DF = load_links()
+
+    # 2️⃣ Content-Based (nhẹ hơn)
     _CB = ContentBasedRecommender(_MOVIES_DF, _X)
-    
+
+    # 3️⃣ ItemKNN (RẤT NẶNG → cần bảo vệ)
     print("  Training ItemKNN...")
     ratings = load_ratings()
-    _KNN = ItemKNN(k_neighbors=100, min_support=2)
+
+    _KNN = ItemKNN(k_neighbors=50, min_support=2)  # 👈 giảm k_neighbors
     _KNN.fit(ratings)
-    
-    print("✓ System ready!")
-    print("="*60 + "\n")
+
+    _SYSTEM_READY = True  # ✅ ĐÁNH DẤU ĐÃ INIT
+
+    print("✅ Recommender system READY")
+    print("=" * 60 + "\n")
 
 
 def _ensure_init() -> None:
-    if any(x is None for x in [_MOVIES_DF, _LINKS_DF, _CB, _KNN, _X]):
-        raise RuntimeError("System chưa init. Gọi init_system() trước.")
+    if not _SYSTEM_READY:
+        init_system()
 
 
 def _merge_links(df: pd.DataFrame) -> pd.DataFrame:
