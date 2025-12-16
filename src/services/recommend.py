@@ -1,6 +1,7 @@
-_SYSTEM_READY = False
+
 # src/services/recommend.py (SIMPLIFIED VERSION)
 from __future__ import annotations
+
 
 from dataclasses import dataclass
 from typing import Optional, List
@@ -18,7 +19,7 @@ from src.services.user_profile import (
     build_user_seed_movies,
     explain_cbf_from_seeds,
 )
-
+_SYSTEM_READY = False
 # ========== SIMPLE THRESHOLD ==========
 MIN_RATINGS_FOR_COLLAB = 10  # Duy nhất 1 threshold
 MIN_RATINGS_FOR_CF = MIN_RATINGS_FOR_COLLAB  # Alias for backward compatibility
